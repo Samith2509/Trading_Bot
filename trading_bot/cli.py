@@ -18,21 +18,50 @@ logger = logging.getLogger(__name__)
 def main():
     setup_logging()
     parser = argparse.ArgumentParser(description="Trading Bot CLI - Place market and limit orders.")
-    parser.add_argument("--symbol", type=str, required=True, help="Trading symbol (e.g., BTCUSDT)")
-    parser.add_argument("--side", type=str, required=True, help="Order side: BUY or SELL")
-    parser.add_argument("--type", type=str, required=True, help="Order type: MARKET or LIMIT")
-    parser.add_argument("--quantity", type=float, required=True, help="Quantity to trade")
-    parser.add_argument("--price", type=float, required=False, help="Limit price (required only for LIMIT orders)")
+    parser.add_argument("--symbol", type=str, help="Trading symbol (e.g., BTCUSDT)")
+    parser.add_argument("--side", type=str, help="Order side: BUY or SELL")
+    parser.add_argument("--type", type=str, help="Order type: MARKET or LIMIT")
+    parser.add_argument("--quantity", type=float, help="Quantity to trade")
+    parser.add_argument("--price", type=float, help="Limit price (required only for LIMIT orders)")
 
     args = parser.parse_args()
 
     try:
-        # Validate inputs
+        # Interactive Prompts for missing arguments
+        if not args.symbol:
+            args.symbol = input("Enter symbol (e.g., BTCUSDT): ").strip()
+        if not args.side:
+            args.side = input("Enter side (BUY / SELL): ").strip()
+        if not args.type:
+            args.type = input("Enter order type (MARKET / LIMIT): ").strip()
+
+        # Validate early inputs
         symbol = validate_symbol(args.symbol)
         side = validate_side(args.side)
         order_type = validate_order_type(args.type)
-        quantity = validate_quantity(args.quantity)
-        price = validate_price(args.price, order_type)
+
+        raw_quantity = args.quantity
+        if raw_quantity is None:
+            while True:
+                try:
+                    q_str = input("Enter quantity to trade: ").strip()
+                    raw_quantity = float(q_str)
+                    break
+                except ValueError:
+                    print("  -> Invalid input. Please enter a valid number for quantity.")
+        quantity = validate_quantity(raw_quantity)
+
+        raw_price = args.price
+        if order_type == "LIMIT" and raw_price is None:
+            while True:
+                try:
+                    p_str = input("Enter limit price: ").strip()
+                    raw_price = float(p_str)
+                    break
+                except ValueError:
+                    print("  -> Invalid input. Please enter a valid number for price.")
+        
+        price = validate_price(raw_price, order_type)
 
         # Print Order Summary
         print("\nOrder Summary:")
